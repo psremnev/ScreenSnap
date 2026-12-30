@@ -7,20 +7,25 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace ScreenSnap
 {
-    public class ScreenshotItem
+    public class MediaItem
     {
         public string FilePath { get; set; } = string.Empty;
         public string FileName { get; set; } = string.Empty;
-        public BitmapImage? Thumbnail { get; set; }
+        public bool IsVideo { get; set; }
+        public Visibility VideoBadgeVisibility => IsVideo ? Visibility.Visible : Visibility.Collapsed;
+        public ImageSource? Thumbnail { get; set; }
     }
 
     public partial class MainWindow : Window
     {
-        private const int HOTKEY_ID = 9000;
+        private const int HOTKEY_SCREENSHOT_ID = 9000;
+        private const int HOTKEY_VIDEO_ID = 9001;
+        private const int HOTKEY_STOP_VIDEO_ID = 9002;
         private const string AUTOSTART_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string APP_NAME = "ScreenSnap";
 
@@ -34,7 +39,8 @@ namespace ScreenSnap
         private readonly string _saveFolder;
         private AppSettings _settings;
         private bool _isInitializing = true;
-        public ObservableCollection<ScreenshotItem> Screenshots { get; } = new();
+        private RecordControlWindow? _activeRecorderWin;
+        public ObservableCollection<MediaItem> MediaItems { get; } = new();
 
         public MainWindow()
         {
@@ -44,11 +50,16 @@ namespace ScreenSnap
 
             _saveFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "ScreenSnap");
             Directory.CreateDirectory(_saveFolder);
-            HistoryList.ItemsSource = Screenshots;
+            HistoryList.ItemsSource = MediaItems;
 
             TxtHotkey.Text = _settings.HotkeyText;
+            TxtVideoHotkey.Text = _settings.VideoHotkeyText;
+            TxtStopVideoHotkey.Text = _settings.StopVideoHotkeyText;
+            ChkClickCircle.IsChecked = _settings.ShowClickCircle;
+            ChkLiveDraw.IsChecked = _settings.EnableLiveDraw;
+            ChkShowKeys.IsChecked = _settings.ShowKeystrokes;
+
             SetupTrayIcon();
-            LoadHistory();
 
             ChkAutoStart.IsChecked = IsAutoStartEnabled();
             _isInitializing = false;
@@ -56,9 +67,8 @@ namespace ScreenSnap
             Loaded += (_, _) =>
             {
                 Hide();
-                // Показываем собственное уведомление поверх режима «Не беспокоить»
-                var toast = new ToastWindow(_settings.HotkeyText, StartCapture);
-                toast.Show();
+                new ToastWindow(_settings.HotkeyText, StartCapture).Show();
+                LoadHistory();
             };
         }
 
@@ -68,19 +78,26 @@ namespace ScreenSnap
             var helper = new WindowInteropHelper(this);
             var source = HwndSource.FromHwnd(helper.Handle);
             source?.AddHook(HwndHook);
-            ApplyHotkey();
+            ApplyHotkeys();
         }
 
-        private void ApplyHotkey()
+        private void ApplyHotkeys()
         {
             var helper = new WindowInteropHelper(this);
             if (helper.Handle == IntPtr.Zero) return;
 
-            UnregisterHotKey(helper.Handle, HOTKEY_ID);
-            bool ok = RegisterHotKey(helper.Handle, HOTKEY_ID, _settings.Modifiers, _settings.KeyCode);
-            TxtStatus.Text = ok
-                ? $"Активна горячая клавиша: {_settings.HotkeyText}"
-                : $"Не удалось занять {_settings.HotkeyText} (занята другой программой).";
+            UnregisterHotKey(helper.Handle, HOTKEY_SCREENSHOT_ID);
+            UnregisterHotKey(helper.Handle, HOTKEY_VIDEO_ID);
+            UnregisterHotKey(helper.Handle, HOTKEY_STOP_VIDEO_ID);
+
+            bool okSnap = RegisterHotKey(helper.Handle, HOTKEY_SCREENSHOT_ID, _settings.Modifiers, _settings.KeyCode);
+            bool okVid = RegisterHotKey(helper.Handle, HOTKEY_VIDEO_ID, _settings.VideoModifiers, _settings.VideoKeyCode);
+            bool okStop = RegisterHotKey(helper.Handle, HOTKEY_STOP_VIDEO_ID, _settings.StopVideoModifiers, _settings.StopVideoKeyCode);
+
+            TxtStatus.Text = (okSnap && okVid && okStop)
+                ? $"Скрин: {_settings.HotkeyText} | Старт: {_settings.VideoHotkeyText} | Стоп: {_settings.StopVideoHotkeyText}"
+                : "Одна из горячих клавиш занята другой программой.";
+
             if (_notifyIcon != null)
             {
                 _notifyIcon.Text = $"ScreenSnap ({_settings.HotkeyText})";
@@ -90,10 +107,24 @@ namespace ScreenSnap
         private IntPtr HwndHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
         {
             const int WM_HOTKEY = 0x0312;
-            if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID)
+            if (msg == WM_HOTKEY)
             {
-                StartCapture();
-                handled = true;
+                int id = wParam.ToInt32();
+                if (id == HOTKEY_SCREENSHOT_ID)
+                {
+                    StartCapture();
+                    handled = true;
+                }
+                else if (id == HOTKEY_VIDEO_ID)
+                {
+                    StartVideoRecording();
+                    handled = true;
+                }
+                else if (id == HOTKEY_STOP_VIDEO_ID)
+                {
+                    _activeRecorderWin?.StopRecordingExternally();
+                    handled = true;
+                }
             }
             return IntPtr.Zero;
         }
@@ -115,8 +146,6 @@ namespace ScreenSnap
             menu.Items.Add("Выход", null, (_, _) => ExitApplication());
 
             _notifyIcon.ContextMenuStrip = menu;
-
-            // Одиночный клик ЛКМ по иконке в трее открывает окно
             _notifyIcon.MouseClick += (_, args) =>
             {
                 if (args.Button == System.Windows.Forms.MouseButtons.Left)
@@ -125,11 +154,11 @@ namespace ScreenSnap
                 }
             };
         }
-                private void CenterOnScreen()
+                private void PositionBottomRight()
         {
             var workArea = SystemParameters.WorkArea;
-            Left = workArea.Left + (workArea.Width - Width) / 2;
-            Top = workArea.Top + (workArea.Height - Height) / 2;
+            Left = workArea.Right - Width - 12;
+            Top = workArea.Bottom - Height - 12;
         }
 
         private void ShowMainWindow()
@@ -137,7 +166,7 @@ namespace ScreenSnap
             ShowInTaskbar = true;
             Show();
             WindowState = WindowState.Normal;
-            CenterOnScreen();
+            PositionBottomRight();
             Activate();
         }
 
@@ -153,54 +182,98 @@ namespace ScreenSnap
         private void ExitApplication()
         {
             var helper = new WindowInteropHelper(this);
-            UnregisterHotKey(helper.Handle, HOTKEY_ID);
+            UnregisterHotKey(helper.Handle, HOTKEY_SCREENSHOT_ID);
+            UnregisterHotKey(helper.Handle, HOTKEY_VIDEO_ID);
+            UnregisterHotKey(helper.Handle, HOTKEY_STOP_VIDEO_ID);
             _notifyIcon?.Dispose();
             System.Windows.Application.Current.Shutdown();
         }
 
         private void TxtHotkey_GotFocus(object sender, RoutedEventArgs e) => TxtHotkey.Text = "Нажмите комбинацию...";
         private void TxtHotkey_LostFocus(object sender, RoutedEventArgs e) => TxtHotkey.Text = _settings.HotkeyText;
+        private void TxtVideoHotkey_GotFocus(object sender, RoutedEventArgs e) => TxtVideoHotkey.Text = "Нажмите комбинацию...";
+        private void TxtVideoHotkey_LostFocus(object sender, RoutedEventArgs e) => TxtVideoHotkey.Text = _settings.VideoHotkeyText;
+        private void TxtStopVideoHotkey_GotFocus(object sender, RoutedEventArgs e) => TxtStopVideoHotkey.Text = "Нажмите комбинацию...";
+        private void TxtStopVideoHotkey_LostFocus(object sender, RoutedEventArgs e) => TxtStopVideoHotkey.Text = _settings.StopVideoHotkeyText;
 
-        private void TxtHotkey_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        private static bool TryParseHotkey(System.Windows.Input.KeyEventArgs e, out uint mods, out uint vk, out string text)
         {
-            e.Handled = true;
+            mods = 0; vk = 0; text = "";
             Key key = (e.Key == Key.System ? e.SystemKey : e.Key);
-
             if (key == Key.LeftCtrl || key == Key.RightCtrl ||
                 key == Key.LeftAlt || key == Key.RightAlt ||
                 key == Key.LeftShift || key == Key.RightShift ||
-                key == Key.LWin || key == Key.RWin)
-            {
-                return;
-            }
+                key == Key.LWin || key == Key.RWin) return false;
 
-            uint mods = 0;
             var parts = new List<string>();
             if ((Keyboard.Modifiers & ModifierKeys.Control) != 0) { mods |= 0x0002; parts.Add("Ctrl"); }
             if ((Keyboard.Modifiers & ModifierKeys.Alt) != 0) { mods |= 0x0001; parts.Add("Alt"); }
             if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0) { mods |= 0x0004; parts.Add("Shift"); }
 
-            uint vk = (uint)KeyInterop.VirtualKeyFromKey(key);
+            vk = (uint)KeyInterop.VirtualKeyFromKey(key);
             parts.Add(key == Key.Snapshot ? "PrintScreen" : key.ToString());
+            text = string.Join(" + ", parts);
+            return true;
+        }
 
-            _settings.Modifiers = mods;
-            _settings.KeyCode = vk;
-            _settings.HotkeyText = string.Join(" + ", parts);
+        private void TxtHotkey_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            e.Handled = true;
+            if (!TryParseHotkey(e, out uint mods, out uint vk, out string text)) return;
+            _settings.Modifiers = mods; _settings.KeyCode = vk; _settings.HotkeyText = text;
             _settings.Save();
-
-            TxtHotkey.Text = _settings.HotkeyText;
+            TxtHotkey.Text = text;
             Keyboard.ClearFocus();
-            ApplyHotkey();
+            ApplyHotkeys();
+        }
+
+        private void TxtVideoHotkey_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            e.Handled = true;
+            if (!TryParseHotkey(e, out uint mods, out uint vk, out string text)) return;
+            _settings.VideoModifiers = mods; _settings.VideoKeyCode = vk; _settings.VideoHotkeyText = text;
+            _settings.Save();
+            TxtVideoHotkey.Text = text;
+            Keyboard.ClearFocus();
+            ApplyHotkeys();
+        }
+
+        private void TxtStopVideoHotkey_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            e.Handled = true;
+            if (!TryParseHotkey(e, out uint mods, out uint vk, out string text)) return;
+            _settings.StopVideoModifiers = mods; _settings.StopVideoKeyCode = vk; _settings.StopVideoHotkeyText = text;
+            _settings.Save();
+            TxtStopVideoHotkey.Text = text;
+            Keyboard.ClearFocus();
+            ApplyHotkeys();
         }
 
         private void BtnResetHotkey_Click(object sender, RoutedEventArgs e)
         {
-            _settings.Modifiers = 0;
-            _settings.KeyCode = 0x2C;
-            _settings.HotkeyText = "PrintScreen";
+            _settings.Modifiers = 0; _settings.KeyCode = 0x2C; _settings.HotkeyText = "PrintScreen";
+            _settings.Save(); TxtHotkey.Text = _settings.HotkeyText; ApplyHotkeys();
+        }
+
+        private void BtnResetVideoHotkey_Click(object sender, RoutedEventArgs e)
+        {
+            _settings.VideoModifiers = 0x0002 | 0x0004; _settings.VideoKeyCode = 0x56; _settings.VideoHotkeyText = "Ctrl + Shift + V";
+            _settings.Save(); TxtVideoHotkey.Text = _settings.VideoHotkeyText; ApplyHotkeys();
+        }
+
+        private void BtnResetStopVideoHotkey_Click(object sender, RoutedEventArgs e)
+        {
+            _settings.StopVideoModifiers = 0x0002 | 0x0004; _settings.StopVideoKeyCode = 0x53; _settings.StopVideoHotkeyText = "Ctrl + Shift + S";
+            _settings.Save(); TxtStopVideoHotkey.Text = _settings.StopVideoHotkeyText; ApplyHotkeys();
+        }
+
+        private void VideoOption_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isInitializing) return;
+            _settings.ShowClickCircle = ChkClickCircle.IsChecked == true;
+            _settings.EnableLiveDraw = ChkLiveDraw.IsChecked == true;
+            _settings.ShowKeystrokes = ChkShowKeys.IsChecked == true;
             _settings.Save();
-            TxtHotkey.Text = _settings.HotkeyText;
-            ApplyHotkey();
         }
 
         private void BtnCapture_Click(object sender, RoutedEventArgs e) => StartCapture();
@@ -210,13 +283,11 @@ namespace ScreenSnap
         {
             bool wasVisible = IsVisible;
             if (wasVisible) Hide();
-
-            await Task.Delay(180);
+            await Task.Delay(160);
 
             var captureWin = new CaptureWindow(_saveFolder, selectRegionOnly: false);
             if (captureWin.ShowDialog() == true && !string.IsNullOrEmpty(captureWin.SavedFilePath))
             {
-                LoadHistory();
                 var editor = new EditorWindow(captureWin.SavedFilePath);
                 editor.ShowDialog();
                 LoadHistory();
@@ -227,21 +298,18 @@ namespace ScreenSnap
 
         public async void StartVideoRecording()
         {
+            if (_activeRecorderWin != null) return;
             bool wasVisible = IsVisible;
             if (wasVisible) Hide();
-
-            await Task.Delay(180);
+            await Task.Delay(160);
 
             var captureWin = new CaptureWindow(_saveFolder, selectRegionOnly: true);
             if (captureWin.ShowDialog() == true)
             {
-                var recorderWin = new RecordControlWindow(captureWin.SelectedRegion, _saveFolder);
-                recorderWin.ShowDialog();
-
-                if (File.Exists(recorderWin.SavedVideoPath))
-                {
-                    Process.Start("explorer.exe", $"/select,\"{recorderWin.SavedVideoPath}\"");
-                }
+                _activeRecorderWin = new RecordControlWindow(captureWin.SelectedRegion, _saveFolder, _settings);
+                _activeRecorderWin.ShowDialog();
+                _activeRecorderWin = null;
+                LoadHistory();
             }
 
             if (wasVisible) ShowMainWindow();
@@ -249,13 +317,20 @@ namespace ScreenSnap
 
         private void BtnOpenFolder_Click(object sender, RoutedEventArgs e) => Process.Start("explorer.exe", _saveFolder);
 
-        private void Thumbnail_Click(object sender, MouseButtonEventArgs e)
+        private void MediaItem_Click(object sender, MouseButtonEventArgs e)
         {
             if (sender is Border border && border.Tag is string path && File.Exists(path))
             {
-                var editor = new EditorWindow(path);
-                editor.ShowDialog();
-                LoadHistory();
+                if (path.EndsWith(".avi", StringComparison.OrdinalIgnoreCase))
+                {
+                    Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                }
+                else
+                {
+                    var editor = new EditorWindow(path);
+                    editor.ShowDialog();
+                    LoadHistory();
+                }
             }
         }
 
@@ -279,8 +354,10 @@ namespace ScreenSnap
 
         private void LoadHistory()
         {
-            Screenshots.Clear();
-            var files = Directory.GetFiles(_saveFolder, "*.png")
+            MediaItems.Clear();
+            var files = Directory.GetFiles(_saveFolder, "*.*")
+                                 .Where(f => f.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
+                                             f.EndsWith(".avi", StringComparison.OrdinalIgnoreCase))
                                  .OrderByDescending(File.GetCreationTime)
                                  .Take(30);
 
@@ -288,23 +365,43 @@ namespace ScreenSnap
             {
                 try
                 {
-                    var bmp = new BitmapImage();
-                    bmp.BeginInit();
-                    bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    bmp.DecodePixelWidth = 320;
-                    bmp.UriSource = new Uri(file);
-                    bmp.EndInit();
-                    bmp.Freeze();
+                    bool isVideo = file.EndsWith(".avi", StringComparison.OrdinalIgnoreCase);
+                    ImageSource? thumb = isVideo ? CreateVideoPlaceholder() : LoadFreshThumbnail(file);
 
-                    Screenshots.Add(new ScreenshotItem
+                    MediaItems.Add(new MediaItem
                     {
                         FilePath = file,
                         FileName = Path.GetFileName(file),
-                        Thumbnail = bmp
+                        IsVideo = isVideo,
+                        Thumbnail = thumb
                     });
                 }
                 catch { }
             }
+        }
+
+                private static BitmapImage LoadFreshThumbnail(string filePath)
+        {
+            byte[] bytes = File.ReadAllBytes(filePath);
+            using var ms = new MemoryStream(bytes);
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.DecodePixelWidth = 300;
+            bmp.StreamSource = ms;
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+
+        private static DrawingImage CreateVideoPlaceholder()
+        {
+            var group = new DrawingGroup();
+            group.Children.Add(new GeometryDrawing(
+                new SolidColorBrush(System.Windows.Media.Color.FromRgb(24, 24, 30)),
+                null,
+                new RectangleGeometry(new Rect(0, 0, 220, 120))));
+            return new DrawingImage(group);
         }
 
         private bool IsAutoStartEnabled()
@@ -316,30 +413,21 @@ namespace ScreenSnap
         private void ChkAutoStart_Changed(object sender, RoutedEventArgs e)
         {
             if (_isInitializing) return;
-
             try
             {
                 using var key = Registry.CurrentUser.OpenSubKey(AUTOSTART_KEY, true);
                 if (key == null) return;
-
                 if (ChkAutoStart.IsChecked == true)
                 {
                     string? exePath = Environment.ProcessPath;
-                    if (!string.IsNullOrEmpty(exePath))
-                    {
-                        key.SetValue(APP_NAME, $"\"{exePath}\"");
-                    }
+                    if (!string.IsNullOrEmpty(exePath)) key.SetValue(APP_NAME, $"\"{exePath}\"");
                 }
                 else
                 {
                     key.DeleteValue(APP_NAME, false);
                 }
             }
-            catch (Exception ex)
-            {
-                System.Windows.MessageBox.Show($"Не удалось изменить настройки автозапуска: {ex.Message}",
-                    "ScreenSnap", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
+            catch { }
         }
     }
 }
