@@ -352,6 +352,36 @@ namespace ScreenSnap
             }
         }
 
+        private void BtnClearAll_Click(object sender, RoutedEventArgs e)
+        {
+            if (MediaItems.Count == 0) return;
+
+            var result = System.Windows.MessageBox.Show(
+                "Удалить все скриншоты и видеозаписи без возможности восстановления?",
+                "ScreenSnap — Очистка",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Question);
+
+            if (result != MessageBoxResult.Yes) return;
+
+            try
+            {
+                var files = Directory.GetFiles(_saveFolder, "*.*")
+                                     .Where(f => f.EndsWith(".png", StringComparison.OrdinalIgnoreCase) ||
+                                                 f.EndsWith(".avi", StringComparison.OrdinalIgnoreCase));
+                foreach (var file in files)
+                {
+                    File.Delete(file);
+                }
+                LoadHistory();
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"Не удалось удалить некоторые файлы: {ex.Message}",
+                    "ScreenSnap", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
         private void LoadHistory()
         {
             MediaItems.Clear();
