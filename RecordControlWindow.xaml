@@ -38,7 +38,7 @@
                 </Button.Template>
             </Button>
 
-            <Button Content="⏹ Стоп" Click="BtnStop_Click" Padding="10,4" FontSize="12"
+            <Button Name="BtnStop" Content="⏹ Стоп" Click="BtnStop_Click" Padding="10,4" FontSize="12"
                     Background="#EF4444" Foreground="White" FontWeight="SemiBold" Cursor="Hand">
                 <Button.Template>
                     <ControlTemplate TargetType="Button">
