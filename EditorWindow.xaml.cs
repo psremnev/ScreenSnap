@@ -17,6 +17,7 @@ namespace ScreenSnap
         private System.Windows.Point _startPoint;
         private UIElement? _currentElement;
         private Polyline? _currentPolyline;
+        private System.Windows.Shapes.Rectangle? _blurOutline;
         private bool _isDrawing;
 
         public EditorWindow(string filePath)
@@ -109,6 +110,19 @@ namespace ScreenSnap
                 Canvas.SetTop(blurImg, _startPoint.Y);
                 EditorCanvas.Children.Add(blurImg);
                 _currentElement = blurImg;
+
+                // Пунктирная рамка-ориентир при выделении области размытия
+                _blurOutline = new System.Windows.Shapes.Rectangle
+                {
+                    Stroke = new SolidColorBrush(System.Windows.Media.Color.FromRgb(20, 184, 166)),
+                    StrokeThickness = 1.5,
+                    StrokeDashArray = new DoubleCollection { 4, 3 },
+                    Width = 1,
+                    Height = 1
+                };
+                Canvas.SetLeft(_blurOutline, _startPoint.X);
+                Canvas.SetTop(_blurOutline, _startPoint.Y);
+                EditorCanvas.Children.Add(_blurOutline);
             }
 
             EditorCanvas.CaptureMouse();
@@ -156,6 +170,14 @@ namespace ScreenSnap
                     blurImg.Width = w;
                     blurImg.Height = h;
                 }
+
+                if (_blurOutline != null)
+                {
+                    Canvas.SetLeft(_blurOutline, x);
+                    Canvas.SetTop(_blurOutline, y);
+                    _blurOutline.Width = w;
+                    _blurOutline.Height = h;
+                }
             }
         }
 
@@ -163,6 +185,13 @@ namespace ScreenSnap
         {
             if (!_isDrawing) return;
             _isDrawing = false;
+
+            if (_blurOutline != null)
+            {
+                EditorCanvas.Children.Remove(_blurOutline);
+                _blurOutline = null;
+            }
+
             _currentElement = null;
             _currentPolyline = null;
             EditorCanvas.ReleaseMouseCapture();
@@ -170,8 +199,18 @@ namespace ScreenSnap
 
         private System.Windows.Shapes.Path CreateArrowPath(System.Windows.Point p1, System.Windows.Point p2)
         {
-            double angle = Math.Atan2(p2.Y - p1.Y, p2.X - p1.X);
-            double headLen = 16;
+            double dx = p2.X - p1.X;
+            double dy = p2.Y - p1.Y;
+            double len = Math.Sqrt(dx * dx + dy * dy);
+
+            var geometry = new PathGeometry();
+            if (len < 1)
+            {
+                return new System.Windows.Shapes.Path { Data = geometry, Stroke = _activeBrush, StrokeThickness = 3.5 };
+            }
+
+            double angle = Math.Atan2(dy, dx);
+            double headLen = Math.Min(18, len * 0.45);
             double headAngle = Math.PI / 6;
 
             var p3 = new System.Windows.Point(
@@ -181,15 +220,15 @@ namespace ScreenSnap
                 p2.X - headLen * Math.Cos(angle + headAngle),
                 p2.Y - headLen * Math.Sin(angle + headAngle));
 
-            var geometry = new StreamGeometry();
-            using (var ctx = geometry.Open())
-            {
-                ctx.BeginFigure(p1, false, false);
-                ctx.LineTo(p2, true, false);
-                ctx.BeginFigure(p3, false, false);
-                ctx.LineTo(p2, true, false);
-                ctx.LineTo(p4, true, false);
-            }
+            var shaft = new PathFigure { StartPoint = p1, IsClosed = false };
+            shaft.Segments.Add(new LineSegment(p2, true));
+
+            var head = new PathFigure { StartPoint = p3, IsClosed = false };
+            head.Segments.Add(new LineSegment(p2, true));
+            head.Segments.Add(new LineSegment(p4, true));
+
+            geometry.Figures.Add(shaft);
+            geometry.Figures.Add(head);
 
             return new System.Windows.Shapes.Path
             {
