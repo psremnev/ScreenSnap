@@ -23,6 +23,15 @@ namespace ScreenSnap
         public EditorWindow(string filePath)
         {
             InitializeComponent();
+            Title = Lang.Get("EditorTitle");
+            ToolArrow.Content = Lang.Get("ToolArrow");
+            ToolRect.Content = Lang.Get("ToolRect");
+            ToolPen.Content = Lang.Get("ToolPen");
+            ToolText.Content = Lang.Get("ToolText");
+            ToolBlur.Content = Lang.Get("ToolBlur");
+            BtnUndo.Content = Lang.Get("BtnUndo");
+            BtnCopy.Content = Lang.Get("BtnCopy");
+            BtnDone.Content = Lang.Get("BtnDone");
             Icon = IconHelper.CreateWindowIcon();
             _filePath = filePath;
             LoadImage();
@@ -235,7 +244,7 @@ namespace ScreenSnap
         {
             var tb = new System.Windows.Controls.TextBox
             {
-                Text = "Текст...",
+                Text = Lang.Get("DefaultText"),
                 Foreground = _activeBrush,
                 Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(150, 15, 15, 20)),
                 BorderBrush = _activeBrush,
