@@ -79,12 +79,20 @@ namespace ScreenSnap
                 EditorCanvas.Children.Add(rect);
                 _currentElement = rect;
             }
-            else if (ToolArrow.IsChecked == true)
+                        else if (ToolArrow.IsChecked == true)
             {
-                var arrow = CreateArrowPath(_startPoint, _startPoint);
+                var arrow = new System.Windows.Shapes.Path
+                {
+                    Data = CreateArrowGeometry(_startPoint, _startPoint),
+                    Stroke = _activeBrush,
+                    StrokeThickness = 3.5,
+                    StrokeStartLineCap = PenLineCap.Round,
+                    StrokeEndLineCap = PenLineCap.Round
+                };
                 EditorCanvas.Children.Add(arrow);
                 _currentElement = arrow;
             }
+
             else if (ToolPen.IsChecked == true)
             {
                 _currentPolyline = new Polyline
