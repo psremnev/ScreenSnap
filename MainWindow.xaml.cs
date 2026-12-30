@@ -53,8 +53,13 @@ namespace ScreenSnap
             ChkAutoStart.IsChecked = IsAutoStartEnabled();
             _isInitializing = false;
 
-            // Всегда запускаемся тихо в системный трей
-            Loaded += (_, _) => Hide();
+            Loaded += (_, _) =>
+            {
+                Hide();
+                // Показываем собственное уведомление поверх режима «Не беспокоить»
+                var toast = new ToastWindow(_settings.HotkeyText, StartCapture);
+                toast.Show();
+            };
         }
 
         protected override void OnSourceInitialized(EventArgs e)
@@ -75,7 +80,7 @@ namespace ScreenSnap
             bool ok = RegisterHotKey(helper.Handle, HOTKEY_ID, _settings.Modifiers, _settings.KeyCode);
             TxtStatus.Text = ok
                 ? $"Активна горячая клавиша: {_settings.HotkeyText}"
-                : $"Не удалось занять {_settings.HotkeyText} (возможно, занята другой программой).";
+                : $"Не удалось занять {_settings.HotkeyText} (занята другой программой).";
             if (_notifyIcon != null)
             {
                 _notifyIcon.Text = $"ScreenSnap ({_settings.HotkeyText})";
@@ -103,28 +108,36 @@ namespace ScreenSnap
             };
 
             var menu = new System.Windows.Forms.ContextMenuStrip();
+            menu.Items.Add("Открыть", null, (_, _) => ShowMainWindow());
             menu.Items.Add("Сделать скриншот", null, (_, _) => StartCapture());
-            menu.Items.Add("Настройки", null, (_, _) => ShowMainWindow());
+            menu.Items.Add("Записать область", null, (_, _) => StartVideoRecording());
             menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
             menu.Items.Add("Выход", null, (_, _) => ExitApplication());
 
             _notifyIcon.ContextMenuStrip = menu;
-            _notifyIcon.DoubleClick += (_, _) => ShowMainWindow();
 
-            _notifyIcon.BalloonTipClicked += (_, _) => StartCapture();
-
-            // Показываем однократное уведомление над треем, что программа активна
-            _notifyIcon.ShowBalloonTip(
-                3000,
-                "ScreenSnap активен",
-                $"Нажмите {_settings.HotkeyText} для захвата области экрана",
-                System.Windows.Forms.ToolTipIcon.None);
+            // Одиночный клик ЛКМ по иконке в трее открывает окно
+            _notifyIcon.MouseClick += (_, args) =>
+            {
+                if (args.Button == System.Windows.Forms.MouseButtons.Left)
+                {
+                    ShowMainWindow();
+                }
+            };
         }
-                private void ShowMainWindow()
+                private void CenterOnScreen()
+        {
+            var workArea = SystemParameters.WorkArea;
+            Left = workArea.Left + (workArea.Width - Width) / 2;
+            Top = workArea.Top + (workArea.Height - Height) / 2;
+        }
+
+        private void ShowMainWindow()
         {
             ShowInTaskbar = true;
             Show();
             WindowState = WindowState.Normal;
+            CenterOnScreen();
             Activate();
         }
 
@@ -145,22 +158,14 @@ namespace ScreenSnap
             System.Windows.Application.Current.Shutdown();
         }
 
-        private void TxtHotkey_GotFocus(object sender, RoutedEventArgs e)
-        {
-            TxtHotkey.Text = "Нажмите комбинацию...";
-        }
-
-        private void TxtHotkey_LostFocus(object sender, RoutedEventArgs e)
-        {
-            TxtHotkey.Text = _settings.HotkeyText;
-        }
+        private void TxtHotkey_GotFocus(object sender, RoutedEventArgs e) => TxtHotkey.Text = "Нажмите комбинацию...";
+        private void TxtHotkey_LostFocus(object sender, RoutedEventArgs e) => TxtHotkey.Text = _settings.HotkeyText;
 
         private void TxtHotkey_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
         {
             e.Handled = true;
             Key key = (e.Key == Key.System ? e.SystemKey : e.Key);
 
-            // Игнорируем одиночное нажатие служебных модификаторов
             if (key == Key.LeftCtrl || key == Key.RightCtrl ||
                 key == Key.LeftAlt || key == Key.RightAlt ||
                 key == Key.LeftShift || key == Key.RightShift ||
@@ -199,6 +204,7 @@ namespace ScreenSnap
         }
 
         private void BtnCapture_Click(object sender, RoutedEventArgs e) => StartCapture();
+        private void BtnRecordVideo_Click(object sender, RoutedEventArgs e) => StartVideoRecording();
 
         public async void StartCapture()
         {
@@ -207,13 +213,35 @@ namespace ScreenSnap
 
             await Task.Delay(180);
 
-            var captureWin = new CaptureWindow(_saveFolder);
+            var captureWin = new CaptureWindow(_saveFolder, selectRegionOnly: false);
             if (captureWin.ShowDialog() == true && !string.IsNullOrEmpty(captureWin.SavedFilePath))
             {
                 LoadHistory();
                 var editor = new EditorWindow(captureWin.SavedFilePath);
                 editor.ShowDialog();
                 LoadHistory();
+            }
+
+            if (wasVisible) ShowMainWindow();
+        }
+
+        public async void StartVideoRecording()
+        {
+            bool wasVisible = IsVisible;
+            if (wasVisible) Hide();
+
+            await Task.Delay(180);
+
+            var captureWin = new CaptureWindow(_saveFolder, selectRegionOnly: true);
+            if (captureWin.ShowDialog() == true)
+            {
+                var recorderWin = new RecordControlWindow(captureWin.SelectedRegion, _saveFolder);
+                recorderWin.ShowDialog();
+
+                if (File.Exists(recorderWin.SavedVideoPath))
+                {
+                    Process.Start("explorer.exe", $"/select,\"{recorderWin.SavedVideoPath}\"");
+                }
             }
 
             if (wasVisible) ShowMainWindow();
@@ -228,6 +256,24 @@ namespace ScreenSnap
                 var editor = new EditorWindow(path);
                 editor.ShowDialog();
                 LoadHistory();
+            }
+        }
+
+        private void BtnDeleteItem_Click(object sender, RoutedEventArgs e)
+        {
+            e.Handled = true;
+            if (sender is System.Windows.Controls.Button btn && btn.Tag is string path && File.Exists(path))
+            {
+                try
+                {
+                    File.Delete(path);
+                    LoadHistory();
+                }
+                catch (Exception ex)
+                {
+                    System.Windows.MessageBox.Show($"Не удалось удалить файл: {ex.Message}",
+                        "ScreenSnap", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
             }
         }
 
@@ -248,6 +294,7 @@ namespace ScreenSnap
                     bmp.DecodePixelWidth = 320;
                     bmp.UriSource = new Uri(file);
                     bmp.EndInit();
+                    bmp.Freeze();
 
                     Screenshots.Add(new ScreenshotItem
                     {
