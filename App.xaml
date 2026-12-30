@@ -1,0 +1,8 @@
+<Application x:Class="ScreenSnap.App"
+             xmlns="http://microsoft.com"
+             xmlns:x="http://microsoft.com"
+             StartupUri="MainWindow.xaml"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+    </Application.Resources>
+</Application>
