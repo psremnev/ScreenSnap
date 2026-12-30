@@ -2,8 +2,13 @@ name: Build ScreenSnap EXE and Installer
 
 on:
   #push:
-  # branches: [ main, master ]
+  #  branches: [ main, master ]
+    tags:
+      - 'v*'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -89,7 +94,6 @@ jobs:
     - name: Publish Portable Single File EXE
       run: dotnet publish ScreenSnap.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishReadyToRun=true -o ./publish
 
-
     - name: Build Installer with Inno Setup
       run: iscc installer.iss
 
@@ -104,3 +108,16 @@ jobs:
       with:
         name: ScreenSnap-Installer-x64
         path: ./installer_output/ScreenSnap-Setup.exe
+
+    - name: Create GitHub Release
+      if: startsWith(github.ref, 'refs/tags/')
+      uses: softprops/action-gh-release@v2
+      with:
+        name: ScreenSnap ${{ github.ref_name }}
+        body: |
+          ### ScreenSnap ${{ github.ref_name }}
+          - **ScreenSnap.exe** — Portable-версия (не требует установки)
+          - **ScreenSnap-Setup.exe** — Установщик для Windows x64
+        files: |
+          ./publish/ScreenSnap.exe
+          ./installer_output/ScreenSnap-Setup.exe
