@@ -1,65 +1,154 @@
 <Window x:Class="ScreenSnap.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="ScreenSnap — Рабочая область" Height="520" Width="760"
-        WindowStartupLocation="CenterScreen" Background="#1E1E1E" Foreground="White">
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="60"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="28"/>
-        </Grid.RowDefinitions>
+        Title="ScreenSnap — Настройки и скриншоты" Height="580" Width="840"
+        WindowStartupLocation="CenterScreen" Background="#16161A" Foreground="#F4F4F5"
+        ShowInTaskbar="False" WindowState="Minimized">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="42" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="12"/>
+    </WindowChrome.WindowChrome>
 
-        <!-- Верхняя панель -->
-        <Border Grid.Row="0" Background="#252526" BorderBrush="#333333" BorderThickness="0,0,0,1" Padding="15,0">
-            <DockPanel LastChildFill="False">
-                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Name="BtnCapture" Content="📷 Сделать скриншот (PrintScreen)" 
-                            Click="BtnCapture_Click" Padding="16,8" FontSize="14" FontWeight="SemiBold"
-                            Background="#007ACC" Foreground="White" BorderThickness="0" Cursor="Hand"/>
-                    <Button Name="BtnOpenFolder" Content="📁 Папка скриншотов" 
-                            Click="BtnOpenFolder_Click" Margin="10,0,0,0" Padding="12,8" FontSize="13"
-                            Background="#333337" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+    <Window.Resources>
+        <Style x:Key="PillBtn" TargetType="Button">
+            <Setter Property="Background" Value="#242429"/>
+            <Setter Property="Foreground" Value="#F4F4F5"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                CornerRadius="8" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="CaptionBtn" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#A1A1AA"/>
+            <Setter Property="Width" Value="38"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#27272A"/>
+                                <Setter Property="Foreground" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border BorderBrush="#27272A" BorderThickness="1" CornerRadius="10" Background="#16161A">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="32"/>
+            </Grid.RowDefinitions>
+
+            <!-- Тёмная шапка в цвет окна -->
+            <Grid Grid.Row="0" Margin="16,0,8,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="10" Height="10" Fill="#0D9488" Margin="0,0,10,0"/>
+                    <TextBlock Text="ScreenSnap — Настройки и галерея" FontSize="13" FontWeight="SemiBold" Foreground="#D4D4D8"/>
                 </StackPanel>
 
-                <CheckBox Name="ChkAutoStart" DockPanel.Dock="Right" Content="Запускать вместе с Windows"
-                          VerticalAlignment="Center" Foreground="#CCCCCC" FontSize="13" Cursor="Hand"
-                          Checked="ChkAutoStart_Changed" Unchecked="ChkAutoStart_Changed"/>
-            </DockPanel>
-        </Border>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Content="—" Click="BtnMinimize_Click" Style="{StaticResource CaptionBtn}"/>
+                    <Button Content="✕" Click="BtnCloseToTray_Click" Style="{StaticResource CaptionBtn}"/>
+                </StackPanel>
+            </Grid>
 
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="15">
-            <ItemsControl Name="HistoryList">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <WrapPanel Orientation="Horizontal"/>
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Border Width="210" Height="165" Margin="8" Background="#2D2D30" 
-                                BorderBrush="#3E3E42" BorderThickness="1" CornerRadius="4" Cursor="Hand"
-                                MouseLeftButtonDown="Thumbnail_Click" Tag="{Binding FilePath}">
-                            <Grid>
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="*"/>
-                                    <RowDefinition Height="28"/>
-                                </Grid.RowDefinitions>
-                                <Image Grid.Row="0" Source="{Binding Thumbnail}" Stretch="Uniform" Margin="6"/>
-                                <Border Grid.Row="1" Background="#252526" Padding="6,0">
-                                    <TextBlock Text="{Binding FileName}" Foreground="#CCCCCC" 
+            <!-- Панель действий и настроек -->
+            <Border Grid.Row="1" Background="#1E1E23" CornerRadius="10" Margin="16,4,16,10" Padding="14,12">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="10"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Верхний ряд: кнопки -->
+                    <DockPanel Grid.Row="0" LastChildFill="False">
+                        <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                            <Button Name="BtnCapture" Content="📷 Сделать скриншот" Click="BtnCapture_Click"
+                                    Style="{StaticResource PillBtn}" Background="#0D9488" Foreground="White" FontWeight="SemiBold"/>
+                            <Button Content="📁 Открыть папку" Click="BtnOpenFolder_Click"
+                                    Style="{StaticResource PillBtn}" Margin="10,0,0,0"/>
+                        </StackPanel>
+
+                        <CheckBox Name="ChkAutoStart" DockPanel.Dock="Right" Content="Запускать вместе с Windows"
+                                  VerticalAlignment="Center" Foreground="#D4D4D8" FontSize="13" Cursor="Hand"
+                                  Checked="ChkAutoStart_Changed" Unchecked="ChkAutoStart_Changed"/>
+                    </DockPanel>
+
+                    <!-- Нижний ряд: настройка горячей клавиши -->
+                    <StackPanel Grid.Row="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Горячая клавиша захвата:" Foreground="#A1A1AA" FontSize="13" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                        <TextBox Name="TxtHotkey" Width="210" Height="32" Padding="10,5" IsReadOnly="True"
+                                 Background="#16161A" Foreground="#14B8A6" BorderBrush="#2E2E36" BorderThickness="1"
+                                 FontSize="13" FontWeight="SemiBold" VerticalContentAlignment="Center" Cursor="Hand"
+                                 PreviewKeyDown="TxtHotkey_PreviewKeyDown" GotFocus="TxtHotkey_GotFocus" LostFocus="TxtHotkey_LostFocus"/>
+                        <Button Content="Сбросить (PrintScreen)" Click="BtnResetHotkey_Click"
+                                Style="{StaticResource PillBtn}" Padding="10,5" FontSize="12" Margin="8,0,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Галерея сделанных скриншотов -->
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="12,0,12,10">
+                <ItemsControl Name="HistoryList">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Width="245" Height="185" Margin="7" Background="#1E1E23"
+                                    BorderBrush="#2A2A32" BorderThickness="1" CornerRadius="10" Cursor="Hand"
+                                    MouseLeftButtonDown="Thumbnail_Click" Tag="{Binding FilePath}">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="32"/>
+                                    </Grid.RowDefinitions>
+                                    <Border Grid.Row="0" CornerRadius="8" ClipToBounds="True" Margin="8,8,8,4" Background="#111114">
+                                        <Image Source="{Binding Thumbnail}" Stretch="Uniform"/>
+                                    </Border>
+                                    <TextBlock Grid.Row="1" Text="{Binding FileName}" Foreground="#A1A1AA" Margin="10,0"
                                                FontSize="11" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                </Border>
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </ScrollViewer>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
 
-        <Border Grid.Row="2" Background="#007ACC" Padding="10,0">
-            <TextBlock Name="TxtStatus" Text="Готово. Нажмите PrintScreen в любом окне для захвата области." 
-                       Foreground="White" FontSize="12" VerticalAlignment="Center"/>
-        </Border>
-    </Grid>
+            <!-- Нижняя строка статуса -->
+            <Border Grid.Row="3" Background="#1E1E23" CornerRadius="0,0,10,10" Padding="16,0">
+                <TextBlock Name="TxtStatus" Text="Программа свернута в трей. Нажмите горячую клавишу для захвата."
+                           Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center"/>
+            </Border>
+        </Grid>
+    </Border>
 </Window>
