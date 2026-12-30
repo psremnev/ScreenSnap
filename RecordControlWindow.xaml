@@ -1,0 +1,25 @@
+<Window x:Class="ScreenSnap.RecordControlWindow"
+        xmlns="http://microsoft.com"
+        xmlns:x="http://microsoft.com"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        Topmost="True" ShowInTaskbar="False" SizeToContent="WidthAndHeight"
+        ResizeMode="NoResize" MouseLeftButtonDown="Window_MouseDown">
+    <Border Background="#E616161A" BorderBrush="#EF4444" BorderThickness="1.5"
+            CornerRadius="20" Padding="14,7" Margin="6">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Ellipse Width="10" Height="10" Fill="#EF4444" Margin="0,0,8,0"/>
+            <TextBlock Name="TxtTimer" Text="00:00" Foreground="White" FontWeight="SemiBold"
+                       FontSize="13" VerticalAlignment="Center" Margin="0,0,12,0"/>
+            <Button Content="⏹ Стоп" Click="BtnStop_Click" Padding="10,4" FontSize="12"
+                    Background="#EF4444" Foreground="White" FontWeight="SemiBold" Cursor="Hand">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
+        </StackPanel>
+    </Border>
+</Window>
