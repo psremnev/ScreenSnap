@@ -87,7 +87,8 @@ jobs:
         $bw.Close(); $fs.Close()
 
     - name: Publish Portable Single File EXE
-      run: dotnet publish ScreenSnap.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o ./publish
+      run: dotnet publish ScreenSnap.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:PublishReadyToRun=true -o ./publish
+
 
     - name: Build Installer with Inno Setup
       run: iscc installer.iss
