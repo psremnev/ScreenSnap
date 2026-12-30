@@ -21,7 +21,6 @@ namespace ScreenSnap
     public partial class MainWindow : Window
     {
         private const int HOTKEY_ID = 9000;
-        private const uint VK_SNAPSHOT = 0x2C;
         private const string AUTOSTART_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
         private const string APP_NAME = "ScreenSnap";
 
@@ -33,28 +32,29 @@ namespace ScreenSnap
 
         private System.Windows.Forms.NotifyIcon? _notifyIcon;
         private readonly string _saveFolder;
+        private AppSettings _settings;
         private bool _isInitializing = true;
         public ObservableCollection<ScreenshotItem> Screenshots { get; } = new();
 
         public MainWindow()
         {
             InitializeComponent();
+            Icon = IconHelper.CreateWindowIcon();
+            _settings = AppSettings.Load();
+
             _saveFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "ScreenSnap");
             Directory.CreateDirectory(_saveFolder);
             HistoryList.ItemsSource = Screenshots;
 
+            TxtHotkey.Text = _settings.HotkeyText;
             SetupTrayIcon();
             LoadHistory();
 
             ChkAutoStart.IsChecked = IsAutoStartEnabled();
             _isInitializing = false;
 
-            if (Environment.GetCommandLineArgs().Contains("--minimized"))
-            {
-                WindowState = WindowState.Minimized;
-                ShowInTaskbar = false;
-                Loaded += (_, _) => Hide();
-            }
+            // Всегда запускаемся тихо в системный трей
+            Loaded += (_, _) => Hide();
         }
 
         protected override void OnSourceInitialized(EventArgs e)
@@ -63,7 +63,23 @@ namespace ScreenSnap
             var helper = new WindowInteropHelper(this);
             var source = HwndSource.FromHwnd(helper.Handle);
             source?.AddHook(HwndHook);
-            RegisterHotKey(helper.Handle, HOTKEY_ID, 0, VK_SNAPSHOT);
+            ApplyHotkey();
+        }
+
+        private void ApplyHotkey()
+        {
+            var helper = new WindowInteropHelper(this);
+            if (helper.Handle == IntPtr.Zero) return;
+
+            UnregisterHotKey(helper.Handle, HOTKEY_ID);
+            bool ok = RegisterHotKey(helper.Handle, HOTKEY_ID, _settings.Modifiers, _settings.KeyCode);
+            TxtStatus.Text = ok
+                ? $"Активна горячая клавиша: {_settings.HotkeyText}"
+                : $"Не удалось занять {_settings.HotkeyText} (возможно, занята другой программой).";
+            if (_notifyIcon != null)
+            {
+                _notifyIcon.Text = $"ScreenSnap ({_settings.HotkeyText})";
+            }
         }
 
         private IntPtr HwndHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
@@ -81,14 +97,14 @@ namespace ScreenSnap
         {
             _notifyIcon = new System.Windows.Forms.NotifyIcon
             {
-                Icon = System.Drawing.SystemIcons.Application,
+                Icon = IconHelper.CreateTrayIcon(),
                 Visible = true,
-                Text = "ScreenSnap (PrintScreen — захват)"
+                Text = $"ScreenSnap ({_settings.HotkeyText})"
             };
 
             var menu = new System.Windows.Forms.ContextMenuStrip();
             menu.Items.Add("Сделать скриншот", null, (_, _) => StartCapture());
-            menu.Items.Add("Открыть рабочую область", null, (_, _) => ShowMainWindow());
+            menu.Items.Add("Настройки", null, (_, _) => ShowMainWindow());
             menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
             menu.Items.Add("Выход", null, (_, _) => ExitApplication());
 
@@ -103,6 +119,9 @@ namespace ScreenSnap
             Activate();
         }
 
+        private void BtnMinimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+        private void BtnCloseToTray_Click(object sender, RoutedEventArgs e) => Hide();
+
         protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
         {
             e.Cancel = true;
@@ -115,6 +134,59 @@ namespace ScreenSnap
             UnregisterHotKey(helper.Handle, HOTKEY_ID);
             _notifyIcon?.Dispose();
             System.Windows.Application.Current.Shutdown();
+        }
+
+        private void TxtHotkey_GotFocus(object sender, RoutedEventArgs e)
+        {
+            TxtHotkey.Text = "Нажмите комбинацию...";
+        }
+
+        private void TxtHotkey_LostFocus(object sender, RoutedEventArgs e)
+        {
+            TxtHotkey.Text = _settings.HotkeyText;
+        }
+
+        private void TxtHotkey_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+        {
+            e.Handled = true;
+            Key key = (e.Key == Key.System ? e.SystemKey : e.Key);
+
+            // Игнорируем одиночное нажатие служебных модификаторов
+            if (key == Key.LeftCtrl || key == Key.RightCtrl ||
+                key == Key.LeftAlt || key == Key.RightAlt ||
+                key == Key.LeftShift || key == Key.RightShift ||
+                key == Key.LWin || key == Key.RWin)
+            {
+                return;
+            }
+
+            uint mods = 0;
+            var parts = new List<string>();
+            if ((Keyboard.Modifiers & ModifierKeys.Control) != 0) { mods |= 0x0002; parts.Add("Ctrl"); }
+            if ((Keyboard.Modifiers & ModifierKeys.Alt) != 0) { mods |= 0x0001; parts.Add("Alt"); }
+            if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0) { mods |= 0x0004; parts.Add("Shift"); }
+
+            uint vk = (uint)KeyInterop.VirtualKeyFromKey(key);
+            parts.Add(key == Key.Snapshot ? "PrintScreen" : key.ToString());
+
+            _settings.Modifiers = mods;
+            _settings.KeyCode = vk;
+            _settings.HotkeyText = string.Join(" + ", parts);
+            _settings.Save();
+
+            TxtHotkey.Text = _settings.HotkeyText;
+            Keyboard.ClearFocus();
+            ApplyHotkey();
+        }
+
+        private void BtnResetHotkey_Click(object sender, RoutedEventArgs e)
+        {
+            _settings.Modifiers = 0;
+            _settings.KeyCode = 0x2C;
+            _settings.HotkeyText = "PrintScreen";
+            _settings.Save();
+            TxtHotkey.Text = _settings.HotkeyText;
+            ApplyHotkey();
         }
 
         private void BtnCapture_Click(object sender, RoutedEventArgs e) => StartCapture();
@@ -138,10 +210,7 @@ namespace ScreenSnap
             if (wasVisible) ShowMainWindow();
         }
 
-        private void BtnOpenFolder_Click(object sender, RoutedEventArgs e)
-        {
-            Process.Start("explorer.exe", _saveFolder);
-        }
+        private void BtnOpenFolder_Click(object sender, RoutedEventArgs e) => Process.Start("explorer.exe", _saveFolder);
 
         private void Thumbnail_Click(object sender, MouseButtonEventArgs e)
         {
@@ -167,7 +236,7 @@ namespace ScreenSnap
                     var bmp = new BitmapImage();
                     bmp.BeginInit();
                     bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    bmp.DecodePixelWidth = 300;
+                    bmp.DecodePixelWidth = 320;
                     bmp.UriSource = new Uri(file);
                     bmp.EndInit();
 
@@ -202,7 +271,7 @@ namespace ScreenSnap
                     string? exePath = Environment.ProcessPath;
                     if (!string.IsNullOrEmpty(exePath))
                     {
-                        key.SetValue(APP_NAME, $"\"{exePath}\" --minimized");
+                        key.SetValue(APP_NAME, $"\"{exePath}\"");
                     }
                 }
                 else
