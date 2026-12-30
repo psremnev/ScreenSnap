@@ -151,13 +151,7 @@ namespace ScreenSnap
             }
             else if (_currentElement is System.Windows.Shapes.Path arrow && ToolArrow.IsChecked == true)
             {
-                int idx = EditorCanvas.Children.IndexOf(arrow);
-                if (idx >= 0)
-                {
-                    var updated = CreateArrowPath(_startPoint, pos);
-                    EditorCanvas.Children[idx] = updated;
-                    _currentElement = updated;
-                }
+                arrow.Data = CreateArrowGeometry(_startPoint, pos);
             }
             else if (_currentPolyline != null && ToolPen.IsChecked == true)
             {
@@ -205,17 +199,14 @@ namespace ScreenSnap
             EditorCanvas.ReleaseMouseCapture();
         }
 
-        private System.Windows.Shapes.Path CreateArrowPath(System.Windows.Point p1, System.Windows.Point p2)
+        private static PathGeometry CreateArrowGeometry(System.Windows.Point p1, System.Windows.Point p2)
         {
             double dx = p2.X - p1.X;
             double dy = p2.Y - p1.Y;
             double len = Math.Sqrt(dx * dx + dy * dy);
 
             var geometry = new PathGeometry();
-            if (len < 1)
-            {
-                return new System.Windows.Shapes.Path { Data = geometry, Stroke = _activeBrush, StrokeThickness = 3.5 };
-            }
+            if (len < 1) return geometry;
 
             double angle = Math.Atan2(dy, dx);
             double headLen = Math.Min(18, len * 0.45);
@@ -237,15 +228,7 @@ namespace ScreenSnap
 
             geometry.Figures.Add(shaft);
             geometry.Figures.Add(head);
-
-            return new System.Windows.Shapes.Path
-            {
-                Data = geometry,
-                Stroke = _activeBrush,
-                StrokeThickness = 3.5,
-                StrokeStartLineCap = PenLineCap.Round,
-                StrokeEndLineCap = PenLineCap.Round
-            };
+            return geometry;
         }
 
         private void AddTextBox(System.Windows.Point pos)
