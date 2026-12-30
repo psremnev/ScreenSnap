@@ -1,0 +1,58 @@
+<Window x:Class="ScreenSnap.EditorWindow"
+        xmlns="http://microsoft.com"
+        xmlns:x="http://microsoft.com"
+        Title="ScreenSnap — Редактор" Height="680" Width="960"
+        WindowStartupLocation="CenterScreen" Background="#1E1E1E" Foreground="White"
+        KeyDown="Window_KeyDown">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="52"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Верхняя панель инструментов -->
+        <Border Grid.Row="0" Background="#252526" BorderBrush="#333333" BorderThickness="0,0,0,1" Padding="10,0">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <RadioButton Name="ToolArrow" Content="↗ Стрелка" IsChecked="True" Style="{StaticResource {x:Type ToggleButton}}"
+                                 Padding="10,6" Margin="0,0,6,0" Background="#333337" Foreground="White" BorderThickness="0"/>
+                    <RadioButton Name="ToolRect" Content="⬜ Рамка" Style="{StaticResource {x:Type ToggleButton}}"
+                                 Padding="10,6" Margin="0,0,6,0" Background="#333337" Foreground="White" BorderThickness="0"/>
+                    <RadioButton Name="ToolPen" Content="✏ Маркер" Style="{StaticResource {x:Type ToggleButton}}"
+                                 Padding="10,6" Margin="0,0,6,0" Background="#333337" Foreground="White" BorderThickness="0"/>
+                    <RadioButton Name="ToolText" Content="🔤 Текст" Style="{StaticResource {x:Type ToggleButton}}"
+                                 Padding="10,6" Margin="0,0,6,0" Background="#333337" Foreground="White" BorderThickness="0"/>
+                    <RadioButton Name="ToolBlur" Content="💧 Размытие" Style="{StaticResource {x:Type ToggleButton}}"
+                                 Padding="10,6" Margin="0,0,14,0" Background="#333337" Foreground="White" BorderThickness="0"/>
+
+                    <!-- Выбор цвета -->
+                    <Button Click="Color_Click" Tag="#FF3B30" Width="22" Height="22" Background="#FF3B30" Margin="2" BorderBrush="White" BorderThickness="1"/>
+                    <Button Click="Color_Click" Tag="#00A8FF" Width="22" Height="22" Background="#00A8FF" Margin="2" BorderThickness="0"/>
+                    <Button Click="Color_Click" Tag="#4CD964" Width="22" Height="22" Background="#4CD964" Margin="2" BorderThickness="0"/>
+                    <Button Click="Color_Click" Tag="#FFCC00" Width="22" Height="22" Background="#FFCC00" Margin="2" BorderThickness="0"/>
+
+                    <Button Content="↩ Отменить" Click="BtnUndo_Click" Padding="10,6" Margin="14,0,0,0"
+                            Background="#333337" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+                </StackPanel>
+
+                <!-- Кнопки экспорта -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="📋 Копировать (Ctrl+C)" Click="BtnCopy_Click" Padding="14,6" Margin="0,0,8,0"
+                            Background="#007ACC" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"/>
+                    <Button Content="💾 Сохранить и закрыть" Click="BtnSave_Click" Padding="14,6"
+                            Background="#2E7D32" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Cursor="Hand"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- Рабочий холст -->
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#141414">
+            <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20">
+                <Canvas Name="EditorCanvas" Background="Transparent" ClipToBounds="True"
+                        MouseLeftButtonDown="Canvas_MouseDown" MouseMove="Canvas_MouseMove" MouseLeftButtonUp="Canvas_MouseUp">
+                    <Image Name="TargetImage" Stretch="None"/>
+                </Canvas>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</Window>
