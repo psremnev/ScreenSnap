@@ -44,7 +44,7 @@ namespace ScreenSnap
         [StructLayout(LayoutKind.Sequential)]
         private struct MSLLHOOKSTRUCT { public System.Drawing.Point pt; }
 
-        private readonly Rectangle _regionPx;
+        private readonly System.Drawing.Rectangle _regionPx;
         private readonly AppSettings _settings;
         private readonly LowLevelHookProc _mouseProc;
         private readonly LowLevelHookProc _keyProc;
@@ -55,7 +55,7 @@ namespace ScreenSnap
         private bool _drawMode;
         private Polyline? _currentLine;
 
-        public RecordOverlayWindow(Rectangle regionPx, AppSettings settings)
+        public RecordOverlayWindow(System.Drawing.Rectangle regionPx, AppSettings settings)
         {
             InitializeComponent();
             _regionPx = regionPx;
