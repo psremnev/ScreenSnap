@@ -89,6 +89,8 @@
                                     Style="{StaticResource PillBtn}" Margin="6,0,0,0"/>
                             <Button Content="📁 Папка" Click="BtnOpenFolder_Click"
                                     Style="{StaticResource PillBtn}" Margin="6,0,0,0"/>
+                            <Button Content="🧹 Очистить" Click="BtnClearAll_Click"
+                                    Style="{StaticResource PillBtn}" Foreground="#F87171" Margin="6,0,0,0"/>
                         </StackPanel>
                         <CheckBox Name="ChkAutoStart" DockPanel.Dock="Right" Content="Автозапуск"
                                   VerticalAlignment="Center" Foreground="#D4D4D8" FontSize="12" Cursor="Hand"
@@ -155,8 +157,8 @@
                 </StackPanel>
             </Border>
 
-                        <!-- Галерея скриншотов и видео -->
-            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="8,0,8,8">
+            <!-- Галерея скриншотов и видео (скрытый скроллбар, работает колесо мыши) -->
+            <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Hidden" Padding="8,0,8,8">
                 <ItemsControl Name="HistoryList">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
