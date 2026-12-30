@@ -18,7 +18,8 @@ namespace ScreenSnap
         public RecordControlWindow(Rectangle region, string saveFolder, AppSettings settings)
         {
             InitializeComponent();
-            BtnStop.Content = $"⏹ Стоп ({settings.StopVideoHotkeyText})";
+            BtnDrawToggle.Content = Lang.Get("RecMarker");
+            BtnStop.Content = Lang.Get("RecStop", settings.StopVideoHotkeyText);
             SavedVideoPath = Path.Combine(saveFolder, $"ScreenSnap_Video_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.avi");
 
             if (!settings.EnableLiveDraw)
@@ -69,7 +70,7 @@ namespace ScreenSnap
         private async void BtnStop_Click(object sender, RoutedEventArgs e)
         {
             IsEnabled = false;
-            TxtTimer.Text = "Сохранение...";
+            TxtTimer.Text = Lang.Get("RecSaving");
             _timer.Stop();
             _sw.Stop();
 
