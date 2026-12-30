@@ -127,6 +127,22 @@
                                 Style="{StaticResource PillBtn}" Padding="9,4" Margin="6,0,0,0"/>
                     </Grid>
 
+                    <!-- Горячая клавиша остановки видео -->
+                    <Grid Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="155"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Остановка видео:" Foreground="#A1A1AA" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBox Name="TxtStopVideoHotkey" Grid.Column="1" Height="28" Padding="8,3" IsReadOnly="True"
+                                 Background="#16161A" Foreground="#EF4444" BorderBrush="#2E2E36" BorderThickness="1"
+                                 FontSize="12" FontWeight="SemiBold" VerticalContentAlignment="Center" Cursor="Hand"
+                                 PreviewKeyDown="TxtStopVideoHotkey_PreviewKeyDown" GotFocus="TxtStopVideoHotkey_GotFocus" LostFocus="TxtStopVideoHotkey_LostFocus"/>
+                        <Button Grid.Column="2" Content="↺" ToolTip="Сбросить на Ctrl + Shift + S" Click="BtnResetStopVideoHotkey_Click"
+                                Style="{StaticResource PillBtn}" Padding="9,4" Margin="6,0,0,0"/>
+                    </Grid>
+
                     <!-- Опции во время видеозаписи -->
                     <WrapPanel Orientation="Horizontal">
                         <CheckBox Name="ChkClickCircle" Content="Кружок при клике" Foreground="#D4D4D8" FontSize="12"
