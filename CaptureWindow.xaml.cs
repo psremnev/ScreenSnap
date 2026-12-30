@@ -11,27 +11,31 @@ namespace ScreenSnap
     public partial class CaptureWindow : Window
     {
         private readonly string _saveFolder;
+        private readonly bool _selectRegionOnly;
         private Bitmap? _fullScreenBitmap;
+        private Rectangle _virtualBounds;
         private System.Windows.Point _startPoint;
         private bool _isDragging;
 
         public string SavedFilePath { get; private set; } = string.Empty;
+        public Rectangle SelectedRegion { get; private set; }
 
-        public CaptureWindow(string saveFolder)
+        public CaptureWindow(string saveFolder, bool selectRegionOnly = false)
         {
             InitializeComponent();
             _saveFolder = saveFolder;
+            _selectRegionOnly = selectRegionOnly;
             CaptureFullScreen();
         }
 
         private void CaptureFullScreen()
         {
-            var bounds = System.Windows.Forms.SystemInformation.VirtualScreen;
-            _fullScreenBitmap = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppArgb);
+            _virtualBounds = System.Windows.Forms.SystemInformation.VirtualScreen;
+            _fullScreenBitmap = new Bitmap(_virtualBounds.Width, _virtualBounds.Height, PixelFormat.Format32bppArgb);
 
             using (var g = Graphics.FromImage(_fullScreenBitmap))
             {
-                g.CopyFromScreen(bounds.Left, bounds.Top, 0, 0, bounds.Size);
+                g.CopyFromScreen(_virtualBounds.Left, _virtualBounds.Top, 0, 0, _virtualBounds.Size);
             }
 
             BgImage.Source = ConvertBitmapToBitmapSource(_fullScreenBitmap);
@@ -42,10 +46,10 @@ namespace ScreenSnap
                 double dpiX = source?.CompositionTarget?.TransformFromDevice.M11 ?? 1.0;
                 double dpiY = source?.CompositionTarget?.TransformFromDevice.M22 ?? 1.0;
 
-                Left = bounds.Left * dpiX;
-                Top = bounds.Top * dpiY;
-                Width = bounds.Width * dpiX;
-                Height = bounds.Height * dpiY;
+                Left = _virtualBounds.Left * dpiX;
+                Top = _virtualBounds.Top * dpiY;
+                Width = _virtualBounds.Width * dpiX;
+                Height = _virtualBounds.Height * dpiY;
                 FullScreenGeo.Rect = new Rect(0, 0, Width, Height);
             };
         }
@@ -79,7 +83,6 @@ namespace ScreenSnap
             double w = Math.Abs(current.X - _startPoint.X);
             double h = Math.Abs(current.Y - _startPoint.Y);
 
-            // Вырезаем светлое окно и ставим рамку по одним и тем же координатам
             HoleGeo.Rect = new Rect(x, y, w, h);
             Canvas.SetLeft(SelectionBox, x);
             Canvas.SetTop(SelectionBox, y);
@@ -90,7 +93,8 @@ namespace ScreenSnap
             double scaleX = source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
             double scaleY = source?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
 
-            TxtSize.Text = $"{(int)(w * scaleX)} × {(int)(h * scaleY)}";
+            string prefix = _selectRegionOnly ? "🎥 " : "";
+            TxtSize.Text = $"{prefix}{(int)(w * scaleX)} × {(int)(h * scaleY)}";
             Canvas.SetLeft(SizeBadge, x);
             Canvas.SetTop(SizeBadge, y > 30 ? y - 28 : y + h + 6);
         }
@@ -111,13 +115,20 @@ namespace ScreenSnap
             int w = (int)(Math.Abs(endPoint.X - _startPoint.X) * scaleX);
             int h = (int)(Math.Abs(endPoint.Y - _startPoint.Y) * scaleY);
 
-            if (_fullScreenBitmap != null && w > 5 && h > 5)
+            if (_fullScreenBitmap != null && w > 10 && h > 10)
             {
                 w = Math.Min(_fullScreenBitmap.Width - x, w);
                 h = Math.Min(_fullScreenBitmap.Height - y, h);
-                using var cropped = _fullScreenBitmap.Clone(new Rectangle(x, y, w, h), _fullScreenBitmap.PixelFormat);
-                SavedFilePath = Path.Combine(_saveFolder, $"ScreenSnap_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.png");
-                cropped.Save(SavedFilePath, ImageFormat.Png);
+
+                SelectedRegion = new Rectangle(_virtualBounds.Left + x, _virtualBounds.Top + y, w, h);
+
+                if (!_selectRegionOnly)
+                {
+                    using var cropped = _fullScreenBitmap.Clone(new Rectangle(x, y, w, h), _fullScreenBitmap.PixelFormat);
+                    SavedFilePath = Path.Combine(_saveFolder, $"ScreenSnap_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.png");
+                    cropped.Save(SavedFilePath, ImageFormat.Png);
+                }
+
                 _fullScreenBitmap.Dispose();
                 DialogResult = true;
             }
@@ -126,6 +137,7 @@ namespace ScreenSnap
                 _fullScreenBitmap?.Dispose();
                 DialogResult = false;
             }
+
             Close();
         }
 
