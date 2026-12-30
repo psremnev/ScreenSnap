@@ -65,13 +65,15 @@
                 <RowDefinition Height="28"/>
             </Grid.RowDefinitions>
 
-            <!-- Тёмная шапка -->
+                        <!-- Тёмная шапка с кнопкой переключения языка -->
             <Grid Grid.Row="0" Margin="14,0,6,0">
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <Ellipse Width="9" Height="9" Fill="#0D9488" Margin="0,0,8,0"/>
                     <TextBlock Text="ScreenSnap" FontSize="13" FontWeight="SemiBold" Foreground="#D4D4D8"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <Button Name="BtnLang" Content="RU" Click="BtnLang_Click" Style="{StaticResource CaptionBtn}"
+                            FontSize="11.5" FontWeight="Bold" Foreground="#14B8A6" Margin="0,0,4,0" ToolTip="Switch language (RU / EN)"/>
                     <Button Content="—" Click="BtnMinimize_Click" Style="{StaticResource CaptionBtn}"/>
                     <Button Content="✕" Click="BtnCloseToTray_Click" Style="{StaticResource CaptionBtn}"/>
                 </StackPanel>
@@ -80,16 +82,15 @@
             <!-- Компактная панель действий и настроек -->
             <Border Grid.Row="1" Background="#1E1E23" CornerRadius="10" Margin="12,2,12,8" Padding="12">
                 <StackPanel>
-                    <!-- Кнопки действий -->
                     <DockPanel LastChildFill="False" Margin="0,0,0,10">
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal">
-                            <Button Content="📷 Скриншот" Click="BtnCapture_Click"
+                            <Button Name="BtnCapture" Content="📷 Скриншот" Click="BtnCapture_Click"
                                     Style="{StaticResource PillBtn}" Background="#0D9488" Foreground="White" FontWeight="SemiBold"/>
-                            <Button Content="🎥 Запись" Click="BtnRecordVideo_Click"
+                            <Button Name="BtnRecord" Content="🎥 Запись" Click="BtnRecordVideo_Click"
                                     Style="{StaticResource PillBtn}" Margin="6,0,0,0"/>
-                            <Button Content="📁 Папка" Click="BtnOpenFolder_Click"
+                            <Button Name="BtnFolder" Content="📁 Папка" Click="BtnOpenFolder_Click"
                                     Style="{StaticResource PillBtn}" Margin="6,0,0,0"/>
-                            <Button Content="🧹 Очистить" Click="BtnClearAll_Click"
+                            <Button Name="BtnClear" Content="🧹 Очистить" Click="BtnClearAll_Click"
                                     Style="{StaticResource PillBtn}" Foreground="#F87171" Margin="6,0,0,0"/>
                         </StackPanel>
                         <CheckBox Name="ChkAutoStart" DockPanel.Dock="Right" Content="Автозапуск"
@@ -97,55 +98,51 @@
                                   Checked="ChkAutoStart_Changed" Unchecked="ChkAutoStart_Changed"/>
                     </DockPanel>
 
-                    <!-- Горячая клавиша скриншота -->
                     <Grid Margin="0,0,0,6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="155"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Клавиша скриншота:" Foreground="#A1A1AA" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock Name="LblSnapKey" Text="Клавиша скриншота:" Foreground="#A1A1AA" FontSize="12" VerticalAlignment="Center"/>
                         <TextBox Name="TxtHotkey" Grid.Column="1" Height="28" Padding="8,3" IsReadOnly="True"
                                  Background="#16161A" Foreground="#14B8A6" BorderBrush="#2E2E36" BorderThickness="1"
                                  FontSize="12" FontWeight="SemiBold" VerticalContentAlignment="Center" Cursor="Hand"
                                  PreviewKeyDown="TxtHotkey_PreviewKeyDown" GotFocus="TxtHotkey_GotFocus" LostFocus="TxtHotkey_LostFocus"/>
-                        <Button Grid.Column="2" Content="↺" ToolTip="Сбросить на PrintScreen" Click="BtnResetHotkey_Click"
+                        <Button Grid.Column="2" Content="↺" Click="BtnResetHotkey_Click"
                                 Style="{StaticResource PillBtn}" Padding="9,4" Margin="6,0,0,0"/>
                     </Grid>
 
-                    <!-- Горячая клавиша записи / остановки видео -->
-                    <Grid Margin="0,0,0,10">
+                    <Grid Margin="0,0,0,6">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="155"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Запись / Стоп видео:" Foreground="#A1A1AA" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock Name="LblRecKey" Text="Запись видео:" Foreground="#A1A1AA" FontSize="12" VerticalAlignment="Center"/>
                         <TextBox Name="TxtVideoHotkey" Grid.Column="1" Height="28" Padding="8,3" IsReadOnly="True"
                                  Background="#16161A" Foreground="#F59E0B" BorderBrush="#2E2E36" BorderThickness="1"
                                  FontSize="12" FontWeight="SemiBold" VerticalContentAlignment="Center" Cursor="Hand"
                                  PreviewKeyDown="TxtVideoHotkey_PreviewKeyDown" GotFocus="TxtVideoHotkey_GotFocus" LostFocus="TxtVideoHotkey_LostFocus"/>
-                        <Button Grid.Column="2" Content="↺" ToolTip="Сбросить на Ctrl + Shift + V" Click="BtnResetVideoHotkey_Click"
+                        <Button Grid.Column="2" Content="↺" Click="BtnResetVideoHotkey_Click"
                                 Style="{StaticResource PillBtn}" Padding="9,4" Margin="6,0,0,0"/>
                     </Grid>
 
-                    <!-- Горячая клавиша остановки видео -->
                     <Grid Margin="0,0,0,10">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="155"/>
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="Остановка видео:" Foreground="#A1A1AA" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock Name="LblStopKey" Text="Остановка видео:" Foreground="#A1A1AA" FontSize="12" VerticalAlignment="Center"/>
                         <TextBox Name="TxtStopVideoHotkey" Grid.Column="1" Height="28" Padding="8,3" IsReadOnly="True"
                                  Background="#16161A" Foreground="#EF4444" BorderBrush="#2E2E36" BorderThickness="1"
                                  FontSize="12" FontWeight="SemiBold" VerticalContentAlignment="Center" Cursor="Hand"
                                  PreviewKeyDown="TxtStopVideoHotkey_PreviewKeyDown" GotFocus="TxtStopVideoHotkey_GotFocus" LostFocus="TxtStopVideoHotkey_LostFocus"/>
-                        <Button Grid.Column="2" Content="↺" ToolTip="Сбросить на Ctrl + Shift + S" Click="BtnResetStopVideoHotkey_Click"
+                        <Button Grid.Column="2" Content="↺" Click="BtnResetStopVideoHotkey_Click"
                                 Style="{StaticResource PillBtn}" Padding="9,4" Margin="6,0,0,0"/>
                     </Grid>
 
-                    <!-- Опции во время видеозаписи -->
                     <WrapPanel Orientation="Horizontal">
                         <CheckBox Name="ChkClickCircle" Content="Кружок при клике" Foreground="#D4D4D8" FontSize="12"
                                   Margin="0,0,14,4" Cursor="Hand" Checked="VideoOption_Changed" Unchecked="VideoOption_Changed"/>
