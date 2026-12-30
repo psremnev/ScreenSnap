@@ -1,8 +1,8 @@
-name: Build ScreenSnap EXE
+name: Build ScreenSnap EXE and Installer
 
 on:
-  #push:
-  #  branches: [ main, master ]
+  push:
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
@@ -18,11 +18,20 @@ jobs:
       with:
         dotnet-version: 8.0.x
 
-    - name: Publish Single File EXE
+    - name: Publish Portable Single File EXE
       run: dotnet publish ScreenSnap.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o ./publish
 
-    - name: Upload Artifact
+    - name: Build Installer with Inno Setup
+      run: iscc installer.iss
+
+    - name: Upload Portable EXE
       uses: actions/upload-artifact@v4
       with:
-        name: ScreenSnap-Windows-x64
+        name: ScreenSnap-Portable-x64
         path: ./publish/ScreenSnap.exe
+
+    - name: Upload Setup Installer
+      uses: actions/upload-artifact@v4
+      with:
+        name: ScreenSnap-Installer-x64
+        path: ./installer_output/ScreenSnap-Setup.exe
