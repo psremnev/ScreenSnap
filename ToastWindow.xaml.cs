@@ -12,7 +12,8 @@ namespace ScreenSnap
         {
             InitializeComponent();
             _onClick = onClick;
-            TxtHint.Text = $"Нажмите {hotkeyText} для захвата области";
+            TxtTitle.Text = Lang.Get("ToastTitle");
+            TxtHint.Text = Lang.Get("ToastHint", hotkeyText);
 
             Loaded += (_, _) =>
             {
