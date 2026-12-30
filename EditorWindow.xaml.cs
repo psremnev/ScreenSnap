@@ -13,7 +13,7 @@ namespace ScreenSnap
     {
         private readonly string _filePath;
         private BitmapSource? _baseBitmap;
-        private SolidColorBrush _activeBrush = new(System.Windows.Media.Color.FromRgb(255, 59, 48));
+        private SolidColorBrush _activeBrush = new(System.Windows.Media.Color.FromRgb(239, 68, 68));
         private System.Windows.Point _startPoint;
         private UIElement? _currentElement;
         private Polyline? _currentPolyline;
@@ -22,6 +22,7 @@ namespace ScreenSnap
         public EditorWindow(string filePath)
         {
             InitializeComponent();
+            Icon = IconHelper.CreateWindowIcon();
             _filePath = filePath;
             LoadImage();
         }
@@ -67,6 +68,8 @@ namespace ScreenSnap
                 {
                     Stroke = _activeBrush,
                     StrokeThickness = 3,
+                    RadiusX = 4,
+                    RadiusY = 4,
                     Width = 1,
                     Height = 1
                 };
@@ -110,8 +113,7 @@ namespace ScreenSnap
 
             EditorCanvas.CaptureMouse();
         }
-
-        private void Canvas_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+                private void Canvas_MouseMove(object sender, System.Windows.Input.MouseEventArgs e)
         {
             if (!_isDrawing) return;
             var pos = e.GetPosition(EditorCanvas);
@@ -128,9 +130,12 @@ namespace ScreenSnap
             else if (_currentElement is System.Windows.Shapes.Path arrow && ToolArrow.IsChecked == true)
             {
                 int idx = EditorCanvas.Children.IndexOf(arrow);
-                var updated = CreateArrowPath(_startPoint, pos);
-                EditorCanvas.Children[idx] = updated;
-                _currentElement = updated;
+                if (idx >= 0)
+                {
+                    var updated = CreateArrowPath(_startPoint, pos);
+                    EditorCanvas.Children[idx] = updated;
+                    _currentElement = updated;
+                }
             }
             else if (_currentPolyline != null && ToolPen.IsChecked == true)
             {
@@ -202,12 +207,12 @@ namespace ScreenSnap
             {
                 Text = "Текст...",
                 Foreground = _activeBrush,
-                Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(140, 0, 0, 0)),
+                Background = new SolidColorBrush(System.Windows.Media.Color.FromArgb(150, 15, 15, 20)),
                 BorderBrush = _activeBrush,
                 BorderThickness = new Thickness(1),
                 FontSize = 18,
                 FontWeight = FontWeights.Bold,
-                Padding = new Thickness(4)
+                Padding = new Thickness(6, 2, 6, 2)
             };
 
             tb.LostFocus += (_, _) =>
@@ -248,10 +253,9 @@ namespace ScreenSnap
         {
             var rtb = RenderCanvas();
             System.Windows.Clipboard.SetImage(rtb);
-            System.Windows.MessageBox.Show("Скриншот скопирован в буфер обмена!", "ScreenSnap", MessageBoxButton.OK, MessageBoxImage.Information);
         }
 
-                private void BtnSave_Click(object sender, RoutedEventArgs e)
+        private void BtnSave_Click(object sender, RoutedEventArgs e)
         {
             var rtb = RenderCanvas();
             System.Windows.Clipboard.SetImage(rtb);
