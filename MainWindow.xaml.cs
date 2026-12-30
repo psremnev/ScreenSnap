@@ -47,6 +47,7 @@ namespace ScreenSnap
             InitializeComponent();
             Icon = IconHelper.CreateWindowIcon();
             _settings = AppSettings.Load();
+            Lang.Current = _settings.Language;
 
             _saveFolder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "ScreenSnap");
             Directory.CreateDirectory(_saveFolder);
@@ -59,6 +60,7 @@ namespace ScreenSnap
             ChkLiveDraw.IsChecked = _settings.EnableLiveDraw;
             ChkShowKeys.IsChecked = _settings.ShowKeystrokes;
 
+            ApplyLanguage();
             SetupTrayIcon();
 
             ChkAutoStart.IsChecked = IsAutoStartEnabled();
@@ -70,6 +72,33 @@ namespace ScreenSnap
                 new ToastWindow(_settings.HotkeyText, StartCapture).Show();
                 LoadHistory();
             };
+        }
+
+        private void BtnLang_Click(object sender, RoutedEventArgs e)
+        {
+            _settings.Language = _settings.Language == "ru" ? "en" : "ru";
+            _settings.Save();
+            Lang.Current = _settings.Language;
+
+            ApplyLanguage();
+            SetupTrayIcon();
+            ApplyHotkeys();
+        }
+
+        private void ApplyLanguage()
+        {
+            BtnLang.Content = _settings.Language.ToUpper();
+            BtnCapture.Content = Lang.Get("BtnScreenshot");
+            BtnRecord.Content = Lang.Get("BtnRecord");
+            BtnFolder.Content = Lang.Get("BtnFolder");
+            BtnClear.Content = Lang.Get("BtnClear");
+            ChkAutoStart.Content = Lang.Get("ChkAutoStart");
+            LblSnapKey.Text = Lang.Get("LblSnapKey");
+            LblRecKey.Text = Lang.Get("LblRecKey");
+            LblStopKey.Text = Lang.Get("LblStopKey");
+            ChkClickCircle.Content = Lang.Get("ChkClickCircle");
+            ChkLiveDraw.Content = Lang.Get("ChkLiveDraw");
+            ChkShowKeys.Content = Lang.Get("ChkShowKeys");
         }
 
         protected override void OnSourceInitialized(EventArgs e)
@@ -95,8 +124,8 @@ namespace ScreenSnap
             bool okStop = RegisterHotKey(helper.Handle, HOTKEY_STOP_VIDEO_ID, _settings.StopVideoModifiers, _settings.StopVideoKeyCode);
 
             TxtStatus.Text = (okSnap && okVid && okStop)
-                ? $"Скрин: {_settings.HotkeyText} | Старт: {_settings.VideoHotkeyText} | Стоп: {_settings.StopVideoHotkeyText}"
-                : "Одна из горячих клавиш занята другой программой.";
+                ? Lang.Get("StatusKeys", _settings.HotkeyText, _settings.VideoHotkeyText, _settings.StopVideoHotkeyText)
+                : Lang.Get("StatusBusy");
 
             if (_notifyIcon != null)
             {
@@ -131,6 +160,7 @@ namespace ScreenSnap
 
         private void SetupTrayIcon()
         {
+            _notifyIcon?.Dispose();
             _notifyIcon = new System.Windows.Forms.NotifyIcon
             {
                 Icon = IconHelper.CreateTrayIcon(),
@@ -139,11 +169,11 @@ namespace ScreenSnap
             };
 
             var menu = new System.Windows.Forms.ContextMenuStrip();
-            menu.Items.Add("Открыть", null, (_, _) => ShowMainWindow());
-            menu.Items.Add("Сделать скриншот", null, (_, _) => StartCapture());
-            menu.Items.Add("Записать область", null, (_, _) => StartVideoRecording());
+            menu.Items.Add(Lang.Get("TrayOpen"), null, (_, _) => ShowMainWindow());
+            menu.Items.Add(Lang.Get("TraySnap"), null, (_, _) => StartCapture());
+            menu.Items.Add(Lang.Get("TrayRec"), null, (_, _) => StartVideoRecording());
             menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
-            menu.Items.Add("Выход", null, (_, _) => ExitApplication());
+            menu.Items.Add(Lang.Get("TrayExit"), null, (_, _) => ExitApplication());
 
             _notifyIcon.ContextMenuStrip = menu;
             _notifyIcon.MouseClick += (_, args) =>
@@ -189,11 +219,11 @@ namespace ScreenSnap
             System.Windows.Application.Current.Shutdown();
         }
 
-        private void TxtHotkey_GotFocus(object sender, RoutedEventArgs e) => TxtHotkey.Text = "Нажмите комбинацию...";
+        private void TxtHotkey_GotFocus(object sender, RoutedEventArgs e) => TxtHotkey.Text = Lang.Get("PressCombo");
         private void TxtHotkey_LostFocus(object sender, RoutedEventArgs e) => TxtHotkey.Text = _settings.HotkeyText;
-        private void TxtVideoHotkey_GotFocus(object sender, RoutedEventArgs e) => TxtVideoHotkey.Text = "Нажмите комбинацию...";
+        private void TxtVideoHotkey_GotFocus(object sender, RoutedEventArgs e) => TxtVideoHotkey.Text = Lang.Get("PressCombo");
         private void TxtVideoHotkey_LostFocus(object sender, RoutedEventArgs e) => TxtVideoHotkey.Text = _settings.VideoHotkeyText;
-        private void TxtStopVideoHotkey_GotFocus(object sender, RoutedEventArgs e) => TxtStopVideoHotkey.Text = "Нажмите комбинацию...";
+        private void TxtStopVideoHotkey_GotFocus(object sender, RoutedEventArgs e) => TxtStopVideoHotkey.Text = Lang.Get("PressCombo");
         private void TxtStopVideoHotkey_LostFocus(object sender, RoutedEventArgs e) => TxtStopVideoHotkey.Text = _settings.StopVideoHotkeyText;
 
         private static bool TryParseHotkey(System.Windows.Input.KeyEventArgs e, out uint mods, out uint vk, out string text)
@@ -357,8 +387,8 @@ namespace ScreenSnap
             if (MediaItems.Count == 0) return;
 
             var result = System.Windows.MessageBox.Show(
-                "Удалить все скриншоты и видеозаписи без возможности восстановления?",
-                "ScreenSnap — Очистка",
+                Lang.Get("ClearConfirm"),
+                "ScreenSnap",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
 
@@ -382,7 +412,7 @@ namespace ScreenSnap
             }
         }
 
-        private void LoadHistory()
+                private void LoadHistory()
         {
             MediaItems.Clear();
             var files = Directory.GetFiles(_saveFolder, "*.*")
@@ -410,7 +440,7 @@ namespace ScreenSnap
             }
         }
 
-                private static BitmapImage LoadFreshThumbnail(string filePath)
+        private static BitmapImage LoadFreshThumbnail(string filePath)
         {
             byte[] bytes = File.ReadAllBytes(filePath);
             using var ms = new MemoryStream(bytes);
