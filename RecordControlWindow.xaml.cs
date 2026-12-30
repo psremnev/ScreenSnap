@@ -60,6 +60,11 @@ namespace ScreenSnap
             if (e.LeftButton == MouseButtonState.Pressed) DragMove();
         }
 
+        public void StopRecordingExternally()
+        {
+            if (IsEnabled) BtnStop_Click(this, new RoutedEventArgs());
+        }
+        
         private async void BtnStop_Click(object sender, RoutedEventArgs e)
         {
             IsEnabled = false;
