@@ -11,10 +11,10 @@
             <Path.Data>
                 <CombinedGeometry GeometryCombineMode="Exclude">
                     <CombinedGeometry.Geometry1>
-                        <RectangleGeometry Name="FullScreenGeo"/>
+                        <RectangleGeometry x:Name="FullScreenGeo"/>
                     </CombinedGeometry.Geometry1>
                     <CombinedGeometry.Geometry2>
-                        <RectangleGeometry Name="HoleGeo" Rect="0,0,0,0"/>
+                        <RectangleGeometry x:Name="HoleGeo" Rect="0,0,0,0"/>
                     </CombinedGeometry.Geometry2>
                 </CombinedGeometry>
             </Path.Data>
