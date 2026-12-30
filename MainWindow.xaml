@@ -10,15 +10,22 @@
             <RowDefinition Height="28"/>
         </Grid.RowDefinitions>
 
+        <!-- Верхняя панель -->
         <Border Grid.Row="0" Background="#252526" BorderBrush="#333333" BorderThickness="0,0,0,1" Padding="15,0">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Button Name="BtnCapture" Content="📷 Сделать скриншот (PrintScreen)" 
-                        Click="BtnCapture_Click" Padding="16,8" FontSize="14" FontWeight="SemiBold"
-                        Background="#007ACC" Foreground="White" BorderThickness="0" Cursor="Hand"/>
-                <Button Name="BtnOpenFolder" Content="📁 Папка скриншотов" 
-                        Click="BtnOpenFolder_Click" Margin="10,0,0,0" Padding="12,8" FontSize="13"
-                        Background="#333337" Foreground="White" BorderThickness="0" Cursor="Hand"/>
-            </StackPanel>
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Name="BtnCapture" Content="📷 Сделать скриншот (PrintScreen)" 
+                            Click="BtnCapture_Click" Padding="16,8" FontSize="14" FontWeight="SemiBold"
+                            Background="#007ACC" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+                    <Button Name="BtnOpenFolder" Content="📁 Папка скриншотов" 
+                            Click="BtnOpenFolder_Click" Margin="10,0,0,0" Padding="12,8" FontSize="13"
+                            Background="#333337" Foreground="White" BorderThickness="0" Cursor="Hand"/>
+                </StackPanel>
+
+                <CheckBox Name="ChkAutoStart" DockPanel.Dock="Right" Content="Запускать вместе с Windows"
+                          VerticalAlignment="Center" Foreground="#CCCCCC" FontSize="13" Cursor="Hand"
+                          Checked="ChkAutoStart_Changed" Unchecked="ChkAutoStart_Changed"/>
+            </DockPanel>
         </Border>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="15">
