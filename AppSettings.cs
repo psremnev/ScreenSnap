@@ -5,6 +5,9 @@ namespace ScreenSnap
 {
     public class AppSettings
     {
+        // Язык интерфейса ("ru" или "en")
+        public string Language { get; set; } = "ru";
+
         // Горячая клавиша скриншота
         public uint KeyCode { get; set; } = 0x2C; // PrintScreen
         public uint Modifiers { get; set; } = 0;
