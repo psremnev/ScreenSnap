@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
@@ -21,6 +22,8 @@ namespace ScreenSnap
     {
         private const int HOTKEY_ID = 9000;
         private const uint VK_SNAPSHOT = 0x2C;
+        private const string AUTOSTART_KEY = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        private const string APP_NAME = "ScreenSnap";
 
         [DllImport("user32.dll")]
         private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
@@ -30,6 +33,7 @@ namespace ScreenSnap
 
         private System.Windows.Forms.NotifyIcon? _notifyIcon;
         private readonly string _saveFolder;
+        private bool _isInitializing = true;
         public ObservableCollection<ScreenshotItem> Screenshots { get; } = new();
 
         public MainWindow()
@@ -41,6 +45,16 @@ namespace ScreenSnap
 
             SetupTrayIcon();
             LoadHistory();
+
+            ChkAutoStart.IsChecked = IsAutoStartEnabled();
+            _isInitializing = false;
+
+            if (Environment.GetCommandLineArgs().Contains("--minimized"))
+            {
+                WindowState = WindowState.Minimized;
+                ShowInTaskbar = false;
+                Loaded += (_, _) => Hide();
+            }
         }
 
         protected override void OnSourceInitialized(EventArgs e)
@@ -81,9 +95,9 @@ namespace ScreenSnap
             _notifyIcon.ContextMenuStrip = menu;
             _notifyIcon.DoubleClick += (_, _) => ShowMainWindow();
         }
-
-        private void ShowMainWindow()
+                private void ShowMainWindow()
         {
+            ShowInTaskbar = true;
             Show();
             WindowState = WindowState.Normal;
             Activate();
@@ -165,6 +179,41 @@ namespace ScreenSnap
                     });
                 }
                 catch { }
+            }
+        }
+
+        private bool IsAutoStartEnabled()
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(AUTOSTART_KEY, false);
+            return key?.GetValue(APP_NAME) != null;
+        }
+
+        private void ChkAutoStart_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isInitializing) return;
+
+            try
+            {
+                using var key = Registry.CurrentUser.OpenSubKey(AUTOSTART_KEY, true);
+                if (key == null) return;
+
+                if (ChkAutoStart.IsChecked == true)
+                {
+                    string? exePath = Environment.ProcessPath;
+                    if (!string.IsNullOrEmpty(exePath))
+                    {
+                        key.SetValue(APP_NAME, $"\"{exePath}\" --minimized");
+                    }
+                }
+                else
+                {
+                    key.DeleteValue(APP_NAME, false);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Windows.MessageBox.Show($"Не удалось изменить настройки автозапуска: {ex.Message}",
+                    "ScreenSnap", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
         }
     }
