@@ -18,6 +18,7 @@ namespace ScreenSnap
         public RecordControlWindow(Rectangle region, string saveFolder, AppSettings settings)
         {
             InitializeComponent();
+            BtnStop.Content = $"⏹ Стоп ({settings.StopVideoHotkeyText})";
             SavedVideoPath = Path.Combine(saveFolder, $"ScreenSnap_Video_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.avi");
 
             if (!settings.EnableLiveDraw)
