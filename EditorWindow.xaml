@@ -104,13 +104,13 @@
                         </Button.Template>
                     </Button>
 
-                    <Button Content="↩ Отменить" Click="BtnUndo_Click" Style="{StaticResource RoundBtn}" Margin="14,0,0,0"/>
+                    <Button Name="BtnUndo" Content="↩ Отменить" Click="BtnUndo_Click" Style="{StaticResource RoundBtn}" Margin="14,0,0,0"/>
                 </StackPanel>
 
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="📋 Копировать" Click="BtnCopy_Click" Style="{StaticResource RoundBtn}"
+                    <Button Name="BtnCopy" Content="📋 Копировать" Click="BtnCopy_Click" Style="{StaticResource RoundBtn}"
                             Background="#242429" Margin="0,0,8,0"/>
-                    <Button Content="✓ Готово" Click="BtnSave_Click" Style="{StaticResource RoundBtn}"
+                    <Button Name="BtnDone" Content="✓ Готово" Click="BtnSave_Click" Style="{StaticResource RoundBtn}"
                             Background="#0D9488" Foreground="White" FontWeight="SemiBold"/>
                 </StackPanel>
             </DockPanel>
