@@ -110,6 +110,15 @@ namespace ScreenSnap
 
             _notifyIcon.ContextMenuStrip = menu;
             _notifyIcon.DoubleClick += (_, _) => ShowMainWindow();
+
+            _notifyIcon.BalloonTipClicked += (_, _) => StartCapture();
+
+            // Показываем однократное уведомление над треем, что программа активна
+            _notifyIcon.ShowBalloonTip(
+                3000,
+                "ScreenSnap активен",
+                $"Нажмите {_settings.HotkeyText} для захвата области экрана",
+                System.Windows.Forms.ToolTipIcon.None);
         }
                 private void ShowMainWindow()
         {
